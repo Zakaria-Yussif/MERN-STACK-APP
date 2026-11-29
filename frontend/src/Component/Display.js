@@ -170,7 +170,7 @@ const [isInputVisible, setInputVisible] = useState("false");
         const[pricePerItem, setPricePerItem]=useState("")
          const[totalBoxes, setTotalBoxes]=useState("")
          const[personName, setPersonName]=useState("")
-         const[AmountPaid, setAmountPaid]=useState("")
+         const[AmountPaid, setAmountPaid]=useState(0)
          const[paymentList, setPaymentlist]=useState("false")
          const [creditorName, setCreditorName]=useState([]);
          
@@ -189,6 +189,8 @@ const [dataPieChart, setdataPieChart] = useState([]);
   const [salesCreditorsData, setSalesCreditorsData] = useState([]);
   const [saleDataListcreditor, setSaleDataListCreditor]=useState([])
   const [news,setNews]=useState([])
+  const [creditorBalance, setCreditorBalance] = useState([]);
+  const [totalCost,setTotalCost]=useState('')
 
 
 
@@ -1127,10 +1129,10 @@ const AddEmployee2 = (newRow)=>{
   
     }
 
-    
-const SaveSales = async (min, max) => {
-  const today = new Date();
+    const[ saveSales, setSaveSales]=useState([])
 
+    const SaveSales = async (min, max) => {
+  const today = new Date();
   const datePurchase = `${today.getDate()}/${
     today.getMonth() + 1
   }/${today.getFullYear()}`;
@@ -1150,9 +1152,7 @@ const SaveSales = async (min, max) => {
   const hasEmptyFields = Object.entries(newSalesRecord).some(
     ([key, value]) =>
       key !== "Name" &&
-      (value === null ||
-        value === undefined ||
-        String(value).trim() === "")
+      (value === null || value === undefined || String(value).trim() === "")
   );
 
   if (hasEmptyFields) {
@@ -1160,63 +1160,60 @@ const SaveSales = async (min, max) => {
     return;
   }
 
-  // Store checkbox state as a boolean
   const newRow = {
     checked: false,
     ...newSalesRecord,
-
   };
 
-  console.log('sales',newSalesRecord)
+  // Combine existing saveSales with the new record immediately
+  // so the API receives the up-to-date list
+  const updatedSalesList = [...saveSales, newSalesRecord];
 
-  const updatedata= newSalesRecord
-  
-    setSalesData(prev=>[...prev, updatedata])
-    console.log('sales', salesData)
-    const sendData=salesData.map((item=>({
-      ID:item.ID,
+  const sendData = updatedSalesList.map((item) => ({
+    ID: item.ID,
     Product: item.Product,
     Status: item.Status,
     Liters: item.Liters,
     Quantity: item.Quantity,
     Price: item.Price,
-    TotalPrice:item.Price,
+    TotalPrice: item.TotalPrice, // Fixed: was previously item.Price
     Name: item.Name,
+  }));
 
+  try {
+    // Save to backend
+    const response = await axios.post(
+      "https://render-backend-28.onrender.com/api/sales/saveSales",
+      sendData
+    );
 
-    })))
+    if (response.status === 200 || response.status === 201) {
+      console.log("Sales saved successfully", response.data)
 
-
-
-
-  //   // Save to backend
-  const response= await axios.post(
-     "https://render-backend-28.onrender.com/api/sales/saveSales",
-    sendData
-     );
-    if(response.status==200){
+      // Update React states only after a successful API call
       
-    setSalesDataList(sendData)
-    console.log('salesddd',salesDataList)
+      setSalesDataList((prevData) => [...prevData, newRow]);
 
-    setPriceSales("");
-    setNumberOfItemsSales("");
-    setEmail("");
-    setId("");
-    setFirstName("");
-    setLastName("");
-    setNameSales("");
-    setSumSales("");
+      // Reset form inputs
+      setSalesData([]);
+      setPriceSales("");
+      setNumberOfItemsSales("");
+      setEmail("");
+      setId("");
+      setFirstName("");
+      setLastName("");
+      setNameSales("");
+      setSumSales("");
+      setInputVisible((prev) => !prev);
 
-    setInputVisible((prev) => !prev);
-
-    return receipt();
-
+      return receipt();
     }
- 
-   alert("Failed to save sales. Please try again.");
-
+  } catch (error) {
+    console.error("Error saving sales:", error);
+    alert("Failed to save sales. Please try again.");
+  }
 };
+
 
 
 const Save = async () => {
@@ -1370,7 +1367,7 @@ const Save = async () => {
 
   }
       
-const DeleteOrder = async () => {
+const DeleteOrder = async  () => {
   if (selectedRows.length === 0) {
     alert("Please, check the box first");
     return;
@@ -2093,12 +2090,19 @@ const maxValue = Math.max(...dataPieChart.map(item => item.value));
 
 const GetCreditor=async()=>{
   setSalesCreditorsData([])
+  
   try{
     const response = await axios.get('https://render-backend-28.onrender.com/api/creditors/getCreditors');
-    console.log("find data",response)
+    console.log("find data",totalCost)
+const findBalance= response.data.sales.map(item=>item.Balance)
+
     if(response.status==200){
       const data= response.data.sales
-      // 1. Format the data array
+      if(!data ||data.length==0){
+       return alert('No Payment Made')
+
+
+      }
   const dataCreditor = data.map(item => ({
     CreditorID: item._id,
     Name: item.Name,
@@ -2107,109 +2111,246 @@ const GetCreditor=async()=>{
     Quantity: item.Quantity,
     Product: item.Product,
     Paid: item.Paid,
-    TotalPrice: item.TotalPrice,
+    TotalPrice:  item.TotalPrice,
+    TotalCost: totalCost,
   }));
 
-      console.log('rr',dataCreditor)
+  
+
+      
       
       setSalesCreditorsData((prev)=>[...prev, ...dataCreditor])
-      console.log('safeds',salesCreditorsData)
+      console.log('salesCreditorData', salesCreditorsData)
+      
     }
 
   }catch{
 
   }
 }
-
+// 1. Fetch sales data once when the component mounts
 useEffect(() => {
-  try{
-    const fetchData = async () => {
+  const fetchData = async () => {
+    try {
       const response = await axios.get("https://render-backend-28.onrender.com/api/sales/getSales");
-      const data= response.data.sales;
-      
-      
-      const findCreditor = data.map(item => ({
+      const salesData = response.data.sales || [];
+
+      // Map API keys (TotalPrice, ID) to your state structure
+      const formattedCreditors = salesData.map((item) => ({
         Name: item.Name,
-        Amount: item.TotalPrice,
-        Date: item.Date,
+        Amount: Number(item.TotalPrice || 0), // API uses 'TotalPrice'
+        Date: item.ID,                        // API uses 'ID' for date
         Quantity: item.Quantity,
-        Product: item.Product
+        Product: item.Product,
       }));
-      console.log("Creditor Data:", findCreditor)
- setCreditorName ((prev) => [...prev, ...findCreditor]);
-    };
-    fetchData();
 
-    if (AmountPaid> 0 && lastName && creditorName.length > 0) {
- const existingCreditor = creditorName.find(item => item.Name === lastName);
- 
-      if (existingCreditor) {
-
-        console.log("Existing Creditor:", Number(existingCreditor.Amount), Number(AmountPaid));
-        const updatedAmount = (Number(existingCreditor.Amount) - Number(AmountPaid)).toFixed(2);
-        console.log("Updated Amount for existing creditor:", updatedAmount);
-       if(updatedAmount <=0){
-        setBalance('Payment Complete')
-       }else if(updatedAmount>0){
-  setBalance(updatedAmount)
-       }
-
-        
-          
-        
-    //  setBalance(updatedAmount)
-        
-       
-      setSetSalesCreditortsStatus((prev) => [...prev, {
-         Name: lastName,
-          Balance: updatedAmount,
-          Amount: existingCreditor.Amount,
-           Date: new Date().toLocaleDateString(),
-            Quantity: existingCreditor.Quantity,
-             Product: existingCreditor.Product,
-             AmountPaid: AmountPaid,
-            
-            }]);
-        
-      }
-      
-      // Do something
+      setCreditorName(formattedCreditors);
+    } catch (error) {
+      console.error("Error fetching sales data:", error);
     }
-  }catch(error){
-    console.error("Error in GetCreditor useEffect:", error);
+  };
+
+  fetchData();
+}, []); // Empty array ensures this runs only once on mount
+
+
+
+
+// 1. Fetch creditor data ONLY ONCE when the component mounts
+ useEffect(() => {
+   const getTotalDebt = async () => {
+    try {
+      const response = await axios.get(
+         "https://render-backend-28.onrender.com/api/creditors/getCreditors"     );
+     const salesCreditor = response.data.sales;
+      setCreditorBalance(salesCreditor);
+     console.log("Fetched Creditor Data:", creditorBalance);
+     } catch (error) {
+      console.error("Error fetching total debt:", error);
+    }
+  };
+
+  getTotalDebt();
+ }, [setCreditorBalance]); // Empty dependency array prevents infinite loops
+
+
+// 1. Fetch sales ONCE on mount (no duplicates, no infinite loop)
+useEffect(() => {
+  const fetchData = async () => {
+    try {
+      const response = await axios.get("https://render-backend-28.onrender.com/api/sales/getSales");
+      const salesList = response.data.sales || [];
+     
+      const formattedCreditors = salesList.map((item) => ({
+        _id: item._id,
+        Name: item.Name,
+        Amount: Number(item.TotalPrice || 0), // API uses TotalPrice
+        Date: item.ID,                        // API uses ID for the date
+        Quantity: item.Quantity,
+        Product: item.Product,
+      }));
+
+      // Replace state cleanly instead of [...prev, ...findCreditor]
+      setCreditorName(formattedCreditors);
+    } catch (error) {
+      console.error("Error fetching sales data:", error);
+    }
+  };
+
+  fetchData();
+}, []);
+
+
+// 2. Calculate total debt and remaining balance when inputs change
+useEffect(() => {
+  const paid = Number(AmountPaid);
+
+  if (!lastName || paid <= 0 || creditorName.length === 0) return;
+
+  console.log("Calculating debt for:", lastName, "with AmountPaid:", paid);
+
+  // Get ALL orders for this customer and sum their Amount
+  const customerOrders = creditorName.filter(
+    (item) => item.Name?.toLowerCase() === lastName.toLowerCase()
+  );
+
+  if (customerOrders.length === 0) return;
+
+  const totalSalesAmount = customerOrders.reduce(
+    (sum, item) => sum + Number(item.Amount || 0),
+    0
+  );
+
+  // Extract product names cleanly instead of joining objects
+  const customerTotalProducts = customerOrders
+    .map((item) => item.Product)
+    .filter(Boolean)
+    .join(", ");
+
+  // Get ALL existing balance records for this customer and grab the LAST one
+  const matchingBalances = Array.isArray(creditorBalance)
+    ? creditorBalance.filter(
+        (item) => item.Name?.toLowerCase() === lastName.toLowerCase()
+      )
+    : [];
+
+  const lastBalanceRecord = matchingBalances[matchingBalances.length - 1];
+
+  // Parse the last Balance safely (handles strings like "1000.00" or "GH$ 1000.00")
+  const parsedLastBalance = lastBalanceRecord
+    ? Number(String(lastBalanceRecord.Balance).replace(/[^0-9.-]+/g, ""))
+    : null;
+
+  // Use the last recorded Balance if one exists; otherwise fall back to totalSalesAmount
+  const startingDebt =
+    lastBalanceRecord !== undefined && !isNaN(parsedLastBalance)
+      ? parsedLastBalance
+      : totalSalesAmount;
+
+  console.log(`Starting debt for ${lastName}:`, startingDebt);
+ localStorage.setItem('totalSalesAmount',totalSalesAmount)
+  // Calculate remaining balance (prevent negative numbers in saved balance)
+  const remaining = Math.max(0, startingDebt - paid);
+  const updatedAmount = remaining.toFixed(2);
+    
+  if (remaining <= 0) {
+    setBalance("Payment Complete");
+  } else {
+    setBalance(updatedAmount);
   }
-},[setCreditorName, AmountPaid, lastName]);
+
+  const latestOrder = customerOrders[customerOrders.length - 1];
+
+  const statusData = {
+    Name: lastName,
+    Balance: updatedAmount,
+    Amount: startingDebt,
+    Date: new Date().toLocaleDateString("en-GB"),
+    Quantity: latestOrder.Quantity,
+    Product: latestOrder.Product ? latestOrder.Product : customerTotalProducts,
+    AmountPaid: paid,
+    TotalCost:totalSalesAmount,
+  };
+
+  setSetSalesCreditortsStatus([statusData]);
+  setTotalCost(totalSalesAmount)
+  console.log('const', totalCost)
+}, [AmountPaid, lastName, creditorName, creditorBalance, setBalance,setTotalCost]);
 
 
-const onChangeCreditor=(e) => {
+const onChangeCreditor = (e) => {
   const selectedCreditor = e.target.value;
   setLastName(selectedCreditor);
-console.log("Creditor Name:", creditorName)
+  setAmountPaid(''); // Reset AmountPaid when a new creditor is selected
 
-
-  const existingCreditor = creditorName.find((item => item.Name === lastName));
-  console.log("Existing Creditor:", existingCreditor)
-  if (existingCreditor) {
-    const finddisplay=creditorName.filter(item => item.Name === existingCreditor).map
-(item => item.TotalPrice, item => item.Date,item => item.Quantity,item => item.Product);
-console.log("Existing Creditor Amount:", finddisplay)
-const data= {
-  Name: existingCreditor.Name,
-  Amount: existingCreditor.Amount,
-  Date: new Date().toLocaleDateString("en-GB"),
-  Quantity: existingCreditor.Quantity,
-  Product:existingCreditor.Product,
-  TotalPrice:existingCreditor.TotalPrice,
-}
-console.log("Existing Creditor Data:", data)
-setSetSalesCreditortsStatusDisplay((prev) => [...prev, data]);
-if(SalesCreditortsStatusDisplay.length>0){ 
-setSetSalesCreditortsStatusDisplay('');
-}
-
-
+  if (!selectedCreditor) {
+    setSetSalesCreditortsStatusDisplay([]);
+    return;
   }
-}
+  
+  // 1. Get all orders matching the selected name, excluding broken duplicates (Date: undefined)
+  const rawMatches = creditorName.filter(
+    (item) =>
+      item.Name?.toLowerCase() === selectedCreditor.toLowerCase() &&
+      item.Date !== undefined
+  );
+  const creditorBalanceData= creditorBalance.filter((item) => item.Name?.toLowerCase() === selectedCreditor.toLowerCase()).map((item) => item.Balance);
+  // 2. Remove any remaining exact duplicates (by _id or Name + Product + Quantity + Date)
+  const matchingOrders = rawMatches.filter(
+    (item, index, self) =>
+      index ===
+      self.findIndex((t) =>
+        item._id
+          ? t._id === item._id
+          : t.Name === item.Name &&
+            t.Product === item.Product &&
+            t.Quantity === item.Quantity &&
+            t.Date === item.Date &&
+            t.Balance === item.Balance
+      )
+  );
+  console.log("Matching Orders for", selectedCreditor, ":", matchingOrders);
+const lastBalance = matchingOrders.Balance 
+  console.log("Clean Matching Orders for", selectedCreditor, ":", lastBalance );
+
+  // 3. Sum the TotalPrice/Amount of unique matching orders
+  const totalAmount = matchingOrders.reduce(
+    (sum, item) => sum + Number(item.TotalPrice || item.Amount || 0),
+    0
+  );
+
+  
+  console.log(`Total for ${selectedCreditor}:`, totalAmount); // Outputs 556 for "zack"
+ 
+  // 4. Build your display object if at least one match was found
+  if (matchingOrders.length > 0) {
+    const firstMatch = matchingOrders[0];
+ 
+    const data = {
+      Name: firstMatch.Name,
+      Amount:creditorBalanceData.length > 0 ? creditorBalanceData[creditorBalanceData.length - 1] : totalAmount,
+      Date: new Date().toLocaleDateString("en-GB"),
+      Quantity: firstMatch.Quantity,
+      Product: firstMatch.Product,
+      TotalPrice: totalAmount,
+    };
+
+    setSetSalesCreditortsStatusDisplay([data]);
+  } else {
+    setSetSalesCreditortsStatusDisplay([]);
+  }
+};
+
+
+
+
+
+
+
+
+
+
+
 
 const SaveCreditors = async () => {
   setSalesCreditorsData([])
@@ -2217,7 +2358,9 @@ const SaveCreditors = async () => {
    prompt('Fill all inputs')
   }
 
+  const removeEmptyEntries = SalesCreditortsStatus.filter(item => item.Name && item.Balance && item.Date && item.Quantity && item.Product && item.AmountPaid && item.Amount);
   // 1. Format the data array
+  
   const data = SalesCreditortsStatus.map(item => ({
     CreditorID: item._id,
     Name: item.Name,
@@ -2226,7 +2369,8 @@ const SaveCreditors = async () => {
     Quantity: item.Quantity,
     Product: item.Product,
     Paid: item.AmountPaid,
-    TotalPrice: item.Amount,
+    // TotalPrice:totalCost,
+    
   }));
 
   if(!Object.values(data).some(value=>value =='')){
@@ -2238,25 +2382,27 @@ const SaveCreditors = async () => {
     Quantity: item.Quantity,
     Product: item.Product,
     Paid: item.AmountPaid,
-    TotalPrice: item.Amount,
+    
   }));
   setSalesCreditorsData((prev)=>[...prev,...NewRow])
     
   }
   
-
+console.log('datane',data)
   // 3. API Request and State Management
   try {
     const response = await axios.post('https://render-backend-28.onrender.com/api/creditors/saveCreditors', data);
     
     
-    if (response.status === 200) {
+    if (response.status == 200) {
       console.log('Data saved successfully');
-      // Clear or update your list here safely
-      setSalesDataList([]); 
-      setSetSalesCreditortsStatus([])
-      setInputVisible('true');
-      // setSalesCreditorsData([])
+      
+      setInputVisible(true);
+      // lastName && setLastName('');
+      AmountPaid && setAmountPaid('');
+      creditorName && setCreditorName([]);
+        
+        
     }
   } catch (error) {
     console.error('Error sending data:', error);
@@ -2647,25 +2793,15 @@ null
     
     <th>Product</th>
     
-    <th>Price</th>
+    <th>Oust Balance</th>
     <th>Amount Paid
     <span style={{color:"green"}}>GHS</span></th>
     {/* <th>Total Price <span style={{color:"green"}}>GHS</span></th> */}
     <th style={{color:'red'}}>Balance</th>
+    <th>Total Cost</th>
   </tr>
   
-  <tr>
-  <th><input id='input2' type='checkbox'/></th>
-  <th> Thurs/4/2025 </th>
-    <td>Bismarck</td>
-    <td>1 liters</td>
-    
-    <td>20</td>
-    <td>100</td>
-    
-    <td style={{color:'coral', fontSize:"20px"}}>100</td>
-
-</tr>           
+      
 
  { salesCreditorsData.map ((row, index) => (
   <tr key={row._id || row.id}>  {/* Prefer _id if using MongoDB */}
@@ -2704,10 +2840,10 @@ null
         suppressContentEditableWarning
         onBlur={(e) => handleEditSales(row._id, 'Quantity', e.target.innerText)}
       >
-        {row.TotalPrice}
+        {row.Balance}
       </td>
     ) : (
-      <td>{row.TotalPrice}</td>
+      <td>{row.Balance}</td>
     )}
 
   
@@ -2724,6 +2860,7 @@ null
       <td>{row.Paid}</td>
     )}
  <td style={{color:'coral', fontSize:"20px"}}>{row.Balance}</td>
+ <td style={{color:'GREEN', fontSize:"20px"}}>{row.TotalCost}</td>
     
   </tr>
 ))}
@@ -2752,7 +2889,7 @@ null
   }}
     aria-label="Status selection"
   >
-    <option value="">Status</option>
+    <option value="">Select Creditor</option>
     {creditorName.map((item, index) => (
       <option key={index} value={item.Name}>{item.Name}</option>
     ))}
@@ -2771,7 +2908,7 @@ null
     <td>......</td>
   ) : (
     SalesCreditortsStatusDisplay.map((item, index) => (
-      <td style={{color:'green', fontSize:"20px"}} key={index}>{item.Amount}</td>
+      <td style={{color:'green', fontSize:"20px"}} key={index}> <span style={{color:'black' ,marginRight:"3px"}}>GH$</span>{item.Amount}</td>
     ))
   )}
     {/* <td><input id='input1' type='text' onChange={(e)=>setEmail(e.target.value)}/></td>
@@ -2779,8 +2916,14 @@ null
      {/* <td><input id='input1' type='text' onChange={(e)=>setPriceSales(e.target.value)}/></td>  */}
     
     <td><input id='input1' type='text' onChange={(e)=>setAmountPaid(e.target.value)}/></td>
-  <td style={{color:'coral', fontSize:"20px", border:"1px solid #ccc"}}>{balance}</td>
-    {/* <td><input id='input1' type='text' onChange={(e)=>setPersonName(e.target.value)}/></td> */}
+  <td style={{color:'coral', fontSize:"20px", border:"1px solid #ccc"}}> <span style={{color:'black' ,marginRight:"3px"}}>GH$</span>{balance}</td>
+   {!SalesCreditortsStatusDisplay || SalesCreditortsStatusDisplay.length === 0 ? (
+    <td>......</td>
+  ) : (
+    SalesCreditortsStatusDisplay.map((item, index) => (
+      <td style={{color:'blue', fontSize:"20px"}} key={index}> <span style={{color:'black' ,marginRight:"3px"}}>GH$</span>{item.TotalPrice}</td>
+    ))
+  )}
   </tr>
   )}
 
