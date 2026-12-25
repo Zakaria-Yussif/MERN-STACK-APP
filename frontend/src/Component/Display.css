@@ -166,11 +166,50 @@
     font: 20px Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
 }
 
+.scroll-container {
+  height: 500px; /* Adjust to your desired visible box height */
+  overflow: hidden;
+  position: relative;
+}
+.scroll-container1 {
+  height: 500px; /* Adjust to your desired visible box height */
+  overflow: hidden;
+  position: relative;
+}
+
+.scroll-content1 {
+  animation: scrollUp 60s linear infinite; /* Increase seconds to slow it down */
+}
+
+
+.scroll-content {
+  animation: scrollUp 100s linear infinite; /* Increase seconds to slow it down */
+}
+
+/* Optional: Pause scrolling when the user hovers over a news item */
+.scroll-content:hover {
+  animation-play-state: paused;
+}
+
+.scroll-content1:hover {
+  animation-play-state: paused;
+}
+
+@keyframes scrollUp {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(-100%);
+  }
+}
+
+
 .display_token{
     display: grid;
     
     /* background-color: rgb(57, 27, 112); */
-    margin: 100px 50px 100px;
+    margin: 120px 50px 100px;
     display: grid;
      width: 95%;
    grid-template-columns: 20% 80%;
@@ -537,10 +576,10 @@ box-shadow: 0px 0px 0px 0px;
    
      background: linear-gradient(10deg, var(--color--grey-50) ,var(--color--white)); 
 
-    margin: 100px 50px 100px;
+    margin: -10px 50px 100px;
     cursor: pointer;
     box-shadow: 0px 0px 0px 0px ;
-    border-radius: 20px;
+    border-radius: 20px; 
   top: 900px;
   row-gap: 20; 
     
@@ -576,7 +615,7 @@ box-shadow: 0px 0px 0px 0px;
 .token-eLearning{
     height: inherit;
 
-    overflow-y: scroll;
+    /* overflow-y: scroll; */
 }
 
 
@@ -614,7 +653,7 @@ box-shadow: 0px 0px 0px 0px;
     width: 37vw;
     justify-content: center;
     height: 80vh;
-    overflow-y: scroll;
+    /* overflow-y: scroll; */
     position: absolute;
 }
 .token-eLearning{
@@ -624,12 +663,12 @@ box-shadow: 0px 0px 0px 0px;
     
     
     
-    overflow-y: hidden;
+    /* overflow-y: hidden; */
     /* box-shadow: 10px 10px 10px 6px rgba(44,31,31,.4); */
 }
 
 .token-Meetings{
-    overflow-y: scroll;
+    /* overflow-y: scroll; */
 }
 
 #receipt_header2{
@@ -1115,7 +1154,7 @@ p{
 
 
     .row20{
-        margin: 2250px 20px;
+        margin: 2000px 20px;
         justify-content: center;
         position: absolute; 
         

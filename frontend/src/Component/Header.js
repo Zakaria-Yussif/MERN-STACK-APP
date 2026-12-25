@@ -535,7 +535,7 @@ setIsVisible(!isVisible);
               <Icon id="logo3" icon="carbon:circle-filled" />
               <Icon  id="logo4" icon="carbon:circle-filled" />
                 */}
-                <img  src={logoUrl} alt="Logo"  style={{ width: '100px', minHeight: '70px', maxHeight: '79px', margin: '-10px 2px'   }}/>
+                <img  src={logoUrl} alt="Logo"  style={{ width: '100px', minHeight: '100px', maxHeight: '100px', margin: '-10px 2px'   }}/>
               </span>
               
               </div>

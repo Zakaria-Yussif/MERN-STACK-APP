@@ -1698,7 +1698,7 @@ useEffect(() => {
                     {Object.entries(dailyProductTotals).map(([product, quantity]) => (
                       <tr key={product} style={{ borderBottom: '1px solid #eee' }}>
                         <td style={{ padding: "6px" }}>{product}</td>
-                        <td style={{ padding: "6px", textAlign: 'right' }}>{quantity} units</td>
+,                        <td style={{ padding: "6px", textAlign: 'right' }}>{quantity} units</td>
                       </tr>
                     ))}
                   </tbody>
@@ -2098,11 +2098,13 @@ const findBalance= response.data.sales.map(item=>item.Balance)
 
     if(response.status==200){
       const data= response.data.sales
+      console.log('rr',data)
       if(!data ||data.length==0){
        return alert('No Payment Made')
 
 
       }
+
   const dataCreditor = data.map(item => ({
     CreditorID: item._id,
     Name: item.Name,
@@ -2117,7 +2119,7 @@ const findBalance= response.data.sales.map(item=>item.Balance)
 
   
 
-      
+      console.log('data',dataCreditor)
       
       setSalesCreditorsData((prev)=>[...prev, ...dataCreditor])
       console.log('salesCreditorData', salesCreditorsData)
@@ -2347,11 +2349,6 @@ const lastBalance = matchingOrders.Balance
 
 
 
-
-
-
-
-
 const SaveCreditors = async () => {
   setSalesCreditorsData([])
   if (SalesCreditortsStatus.length === 0){
@@ -2436,6 +2433,13 @@ useEffect(() => {
   fetchData();
 }, [setNews]);
 
+const [allCreditors, setAllCreditors]=useState([])
+
+const CreditorsName=async()=>{
+  
+
+}
+
 
 
 
@@ -2468,7 +2472,7 @@ useEffect(() => {
     <li onClick={PaymentAmount}>Payment</li> 
   <li onClick={Task}>Task {!taskNumber && (<span className="TaskInc" > <span id="taskNum">{increaseData}</span></span>)}</li> 
   <li onClick={TimeSheet}>Time</li>
-  <li>Planning</li>
+  <li onClick={CreditorsName}>Creditors</li>
   <li>Purchase</li>
   
   <li onClick={report}>Report</li> 
@@ -2504,6 +2508,9 @@ useEffect(() => {
   ):(
 null
   )}
+
+
+
 
  {!isListVisible && (
   <div >
@@ -2860,7 +2867,7 @@ null
       <td>{row.Paid}</td>
     )}
  <td style={{color:'coral', fontSize:"20px"}}>{row.Balance}</td>
- <td style={{color:'GREEN', fontSize:"20px"}}>{row.TotalCost}</td>
+ <td style={{color:'GREEN', fontSize:"20px"}}>{row.TotalPrice}</td>
     
   </tr>
 ))}
@@ -3625,8 +3632,9 @@ ConnectTeam template library makes it easy for people teams to build, launch, an
        {token ? ( 
         
         <div className='row_token'  >
+          
        <div className='col-token2 token-liveChat' >
-    
+    <div className="scroll-content1">
 <h6 id='receipt_header2' >Units</h6>
         <div className='receipt_display2'>
           
@@ -3635,7 +3643,7 @@ ConnectTeam template library makes it easy for people teams to build, launch, an
         </div>
 
        </div>
-      
+      </div>
        <div className='col-token2 token-eLearning' >
         
       {/* <h6 id='receipt_header'>Receipts</h6>
@@ -3737,41 +3745,46 @@ ConnectTeam template library makes it easy for people teams to build, launch, an
         )}
         </div>
        ):(
-        <div style={{margin:'50px -145px',placeItems:'center',background:'white', width:'70vh'}}>
-        {news.map((item,elem)=>(
-<div  key={elem} style={{width:'100%'}}>
-  <h6 style={{width:'50wv',margin:'10px',fontSize:'20px', fontFamily:'bolder'}}>{item.Title}</h6>
-  <div>
-    <p style={{margin:'15px', color:'grey',fontSize:'17px'}}>{item.Content}</p>
-    <img  style={{width:'300px', height:'200px',placeItems:'center', margin:'5px'}} src={item.Image}/>
-    <p>{item.Description}</p>
-    </div>
-    
-
-<hr style={{lineHeight:'2px'}}></hr>
-</div>
-        ))}  
-
+       <div
+  className="scroll-container"
+  style={{
+    margin: '50px -145px',
+    placeItems: 'center',
+    background: 'white',
+    width: '70vh',
+  }}
+>
+  <div className="scroll-content">
+    {news.map((item, elem) => (
+      <div key={elem} style={{ width: '100%' }}>
+        <h6 style={{ width: '50vw', margin: '10px', fontSize: '20px', fontWeight: 'bold' }}>
+          {item.Title}
+        </h6>
+        <div>
+          <p style={{ margin: '15px', color: 'grey', fontSize: '17px' }}>
+            {item.Content}
+          </p>
+          <img
+            style={{ width: '300px', height: '200px', placeItems: 'center', margin: '5px' }}
+            src={item.Image}
+            alt={item.Title}
+          />
+          <p>{item.Description}</p>
         </div>
+        <hr style={{ lineHeight: '2px' }} />
+      </div>
+    ))}
+  </div>
+</div>
+
+
+        
 
        )}
       
       
       
-      
-
-
-
-
-
-
-
-
-
-
-
-
-
+    
 
        </div>
   
